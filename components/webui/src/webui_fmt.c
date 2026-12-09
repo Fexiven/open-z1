@@ -172,6 +172,17 @@ size_t webui_status_json(const webui_status_t *s, char *out, size_t cap)
     } else {
         put(&b, ",\"camera\":null");
     }
+    put(&b, ",\"pendant\":{");
+    put_bool(&b, "enabled", s->pendant_enabled);
+    put_bool(&b, "active", s->pendant_active);
+    put_bool(&b, "skipped", s->pendant_skipped);
+    put_bool(&b, "connected", s->pendant_connected);
+    put_str(&b, "axis", s->pendant_axis);
+    put_str(&b, "step", s->pendant_step);
+    put_str(&b, "key", s->pendant_key);
+    put(&b, "\"wheel\":%ld,", (long)s->pendant_wheel);
+    put(&b, "\"con_top\":%u,", (unsigned)s->pendant_con_top);
+    close_with(&b, '}');
     put(&b, ",\"wifi\":{");
     put_bool(&b, "connected", s->wifi_connected);
     put(&b, "\"rssi\":%d,", s->rssi);

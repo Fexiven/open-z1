@@ -267,6 +267,11 @@ pre{background:var(--sunk);border-radius:12px;padding:16px;height:min(400px,60vh
 <input type="file" id="lpc_file" accept=".bin" hidden>
 </div>
 <div class="fwrow">
+<div class="fwname"><b>Pendant</b><span id="pd_cur">WHB04B-6</span></div>
+<div class="fwopts"><div class="seg" id="pd_sw" role="group" aria-label="Pendant"><button type="button" data-c="off">Off</button><button type="button" data-c="on">On</button></div><div class="seg" id="pd_top" role="group" aria-label="CON top speed, mm/min" title="CON top speed (mm/min): the speed of the knob's 100 % in CON mode"><button type="button" data-c="300">300</button><button type="button" data-c="600">600</button><button type="button" data-c="1000">1000</button></div></div>
+<div class="fwst" id="pd_msg" aria-live="polite"></div>
+</div>
+<div class="fwrow">
 <div class="fwname"><b>Diagnostics</b><span>Status, versions and log; no passwords or serials</span></div>
 <div class="fwbtn"><a class="btn" href="/api/diag" download="z1-diagnostics.txt">Download</a></div>
 </div>
@@ -337,6 +342,7 @@ function spindle(S) {
 }
 
 function render(st) {
+  renderPendant(st.pendant);
   const c = st.camera;
   $('camset').hidden = !c;
   if (c) html('camres', arr(c.options).map(o => `<button aria-pressed="${o === c.res}" data-r="${o}">${o.replace('x', '×')}</button>`).join(''));
@@ -542,6 +548,48 @@ TABS.forEach((t, i) => {
 let saved = location.hash.slice(1);  // #system opens that tab
 saved ||= store('z1tab');
 tab(TABS.includes(saved) ? saved : 'trends');
+
+// The pendant: its switch and what it reports.
+let pdBusy = false, pdIdle = false;  // idle: switched on, but host mode does not run
+function renderPendant(p) {
+  if (!p || pdBusy) return;
+  pdIdle = p.enabled && !p.active;
+  $('pd_sw').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.c === 'on') === p.enabled));
+  set('pd_msg', !p.enabled ? (p.active ? 'Off. The USB console is back after the next restart.' : '') :
+    p.skipped ? 'Skipped this boot: a PC was on the USB socket. Press On to start it now.' :
+    !p.active ? 'Not running. Press On to start it.' :
+    !p.connected ? 'Waiting for the dongle on the USB socket…' :
+    p.axis === '?' && p.step === '?' ? 'Pendant switched off or out of range' :
+    'Axis ' + p.axis + ' · step ' + p.step + ' · wheel ' + (p.wheel > 0 ? '+' : '') + p.wheel + (p.key ? ' · ' + p.key : ''));
+  $('pd_msg').className = 'fwst' + (p.enabled && p.connected ? ' ok' : '');
+  $('pd_top').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === p.con_top));
+}
+$('pd_top').onclick = async e => {
+  const b = e.target.closest('button');
+  if (!b || b.getAttribute('aria-pressed') === 'true') return;
+  try {
+    const r = await fetch('/api/pendant', {method: 'POST', headers: {'X-Requested-With': 'z1-webui'}, body: 'top ' + b.dataset.c, signal: timeout(4000), cache: 'no-store'});
+    if (r.ok) $('pd_top').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    else set('pd_msg', 'Not set: ' + (await r.text()).trim());
+  } catch (e) {
+    set('pd_msg', 'The board is not reachable');
+  }
+};
+$('pd_sw').onclick = async e => {
+  const b = e.target.closest('button');
+  if (!b || (b.getAttribute('aria-pressed') === 'true' && !(b.dataset.c === 'on' && pdIdle))) return;
+  if (b.dataset.c === 'on' && !confirm('Pendant on: its wheel jogs the machine while no job runs and the axes stand still (also with the spindle on), and its Stop key halts it. The USB socket becomes the dongle\'s port: no USB console until the next restart. Continue?')) return;
+  pdBusy = true;
+  try {
+    const r = await fetch('/api/pendant', {method: 'POST', headers: {'X-Requested-With': 'z1-webui'}, body: b.dataset.c, signal: timeout(4000), cache: 'no-store'});
+    if (!r.ok) set('pd_msg', 'Not switched: ' + (await r.text()).trim());
+    else $('pd_sw').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  } catch (e) {
+    set('pd_msg', 'The board is not reachable');
+  } finally {
+    pdBusy = false;
+  }
+};
 
 // Firmware of both chips: from GitHub (the board fetches the release itself)
 // or from a file. /api/update is polled every second while something runs.

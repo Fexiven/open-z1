@@ -7,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "board.h"
 #include "esp_camera.h"
 #include "esp_heap_caps.h"
 #include "esp_http_server.h"
@@ -39,7 +40,7 @@ static const char *TAG = "camera";
 // with the pixel count (1600x1200: roughly 6x), well within the UXGA buffers.
 #define JPEG_QUALITY 15
 #define LINK_WAIT_TICKS (pdMS_TO_TICKS(100) > 0 ? pdMS_TO_TICKS(100) : 1)  // in 1-tick steps (10 ms at 100 Hz)
-#define NVS_NS "open-z1"
+#define NVS_NS BOARD_NVS_OPENZ1_NS
 #define NVS_KEY_RES "cam_res"  // u8, an index into camera_res_names
 
 static httpd_handle_t s_httpd;

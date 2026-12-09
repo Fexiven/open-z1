@@ -1,6 +1,7 @@
 #pragma once
-// App versions as in CONFIG_APP_PROJECT_VER: "MAJOR.MINOR.PATCH", optionally
-// followed by "-<anything>" (ignored). Pure, host-tested.
+// App versions as in CONFIG_APP_PROJECT_VER: up to four dot-separated numbers,
+// e.g. "1.1.0" or a date "2026.12.07" (a second release that day "2026.12.07.1"),
+// optionally followed by "-<anything>" (ignored). Pure, host-tested.
 
 #include <stdbool.h>
 

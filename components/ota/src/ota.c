@@ -313,7 +313,7 @@ esp_err_t ota_start(ota_busy_fn busy)
     cfg.send_wait_timeout = 2;
     cfg.stack_size = 8192;  // esp_ota_end verifies the RSA-3072 signature in this task
     cfg.lru_purge_enable = true;  // a dead client never blocks the next update
-    cfg.max_uri_handlers = 16;    // /ota (2), the web UI's (11), fwupdate's (3)
+    cfg.max_uri_handlers = 17;    // /ota (2), the web UI's (12), fwupdate's (3)
     esp_err_t err = httpd_start(&h, &cfg);
     if (err != ESP_OK) {
         return err;
@@ -347,6 +347,15 @@ static void confirm_task(void *arg)
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
     ESP_LOGE(TAG, "new image not healthy after %d s; restarting to roll back", OTA_CONFIRM_TIMEOUT_S);
+    while (s_hold() && held_s < HOLD_MAX_S) {  // a job started within the last second
+        held_s++;
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        if (!NEVER_VALID && s_healthy() && esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+            atomic_store(&s_pending, false);
+            ESP_LOGI(TAG, "new image confirmed after all, while a job held the rollback");
+            vTaskDelete(NULL);
+        }
+    }
     esp_restart();
 }
 

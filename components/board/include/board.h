@@ -4,3 +4,6 @@
 
 #define BOARD_NVS_FACTORY_NS "factory"
 #define BOARD_NVS_MACHINE_SN "machine_sn"
+
+// open-z1's own settings (camera, pendant).
+#define BOARD_NVS_OPENZ1_NS "open-z1"

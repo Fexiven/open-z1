@@ -91,3 +91,7 @@ int ctrl_diag_rssi(char *out, size_t cap, const uint8_t *in, size_t n, int rssi)
 // Returns the length, or -1 if there is no closing '>' or it does not fit.
 int ctrl_status_extras(char *out, size_t cap, const uint8_t *in, size_t n, uint32_t sd_used, uint32_t sd_total,
                        unsigned ota_phase, unsigned ota_pct);
+
+// Whether an LPC firmware version string ("2.3.0c-RC2", "2026.11.18c") is
+// the community firmware's: a digit followed by 'c' at the end or before '-'.
+bool ctrl_lpc_community(const char *version);

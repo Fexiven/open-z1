@@ -25,6 +25,7 @@
 #include "stats.h"
 #include "storage.h"
 #include "fwupdate.h"
+#include "pendant.h"
 #include "webui.h"
 #include "wifi_mgr.h"
 
@@ -160,7 +161,7 @@ static const char *ota_busy(void)
 // Our own restart (an OTA rollback) waits for these.
 static bool ota_hold(void)
 {
-    return play_job_serving() || lpcfw_busy();
+    return play_job_busy() || lpcfw_busy();  // busy: also a job just started
 }
 
 // A new image is good once the app can reach it again, and so can the next update.
@@ -308,6 +309,11 @@ void app_main(void)
     s_ota_listening = err == ESP_OK;
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "OTA server failed to start: %s", esp_err_to_name(err));
+    }
+    // Before the web UI, which switches it; after the console (cli_start),
+    // whose USB link it checks for a PC.
+    if ((err = pendant_start()) != ESP_OK) {
+        ESP_LOGE(TAG, "pendant failed to start: %s", esp_err_to_name(err));
     }
     if (s_ota_listening && (err = webui_start(lpc_silent)) != ESP_OK) {
         ESP_LOGE(TAG, "web UI failed to start: %s", esp_err_to_name(err));

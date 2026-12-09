@@ -11,3 +11,6 @@ sdkconfig.old
 *.pcap
 *.log
 *.sha256
+
+# Python
+__pycache__/

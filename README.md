@@ -15,23 +15,28 @@ unchanged.
   (signed, with automatic rollback) and the motion controller's firmware
   (Makera or Carvera Community)
 - Wi-Fi setup hotspot, protected with the machine's serial number
+- Optional XHC WHB04B-6 wireless pendant: jog wheel, Start/Pause, Stop, Reset, homing,
+  overrides and spindle on/off, with the position on its display
 
 ## Safety
 
 - The firmware never moves the machine on its own.
-- The web UI's Stop is not an emergency stop.
+- The web UI's Stop is not an emergency stop. While a firmware upload runs,
+  it waits until the upload is done; the app's and the pendant's Stop do not.
 - **Keep the full flash backup that `flash.py install` makes.** It is the only
   way back to stock, and it contains your serial number and Wi-Fi password:
   keep it private.
 
 ## Install
 
-Download `open-z1-<version>-z1.zip` from Releases and unzip it. Then, in that
-folder:
+Step by step, with Wi-Fi setup and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
-1. `pip install esptool` (Python 3.10+)
-2. Hold the BOOT button while switching the machine on, with the Z1 connected
-   over USB.
+Short version: download `open-z1-<version>-z1.zip` from Releases and unzip it.
+Then, in that folder:
+
+1. `python -m pip install "esptool>=5"` (Python 3.10+)
+2. Hold the BOOT button (on the Mainboard: the machine has to be opened) while
+   switching the machine on, with the Z1 connected over USB.
 3. `python flash.py install`. It backs up the full flash to
    `~/open-z1-backups`, then installs. Interrupted: run it again.
 4. Switch the machine off and on again.
@@ -55,17 +60,54 @@ for the Mainboard (check it against `SHA256SUMS`), `lpc1768.bin`, Makera's
 controller. Official open-z1 releases are signed; a board accepts a Mainboard
 update only if it is signed with the key of the image it runs.
 
+## Pendant (XHC WHB04B-6)
+
+The pendant's USB dongle goes into the Z1's USB-C socket (with a USB-C to USB-A
+OTG adapter). **The Z1's socket gives no 5 V by default:** the dongle needs a
+powered OTG adapter, or the 2-pin jumper next to the board's 5 V regulator
+closed (a header with a jumper cap; take it out before connecting a PC).
+
+Switch it on in **Maintenance → Pendant → On**. While it is on, the USB socket
+is the dongle's, so there is no USB console; a PC on the socket at power-on
+skips pendant mode for that start.
+
+| Keys | What they do |
+|---|---|
+| Axis knob X, Y, Z, A | the axis the wheel moves (B, C and OFF: none; on OFF the display freezes) |
+| Step | step mode: each click moves the step knob's 0.001–1 mm at full speed (on 60 %, 100 % and Lead: nothing) |
+| Continuous | continuous mode, the knob reads 2–100 %. Carvera Community firmware: the axis moves smoothly while the wheel turns, at that % of the top speed set in the Pendant row (300, 600 or 1000 mm/min), and stops about 0.25 s after the wheel stops or turns back. Makera's firmware: each click moves the % in hundredths of a mm (2 % = 0.02 mm, 100 % = 1 mm) |
+| Start/Pause | pauses a running job or move (feed hold), and resumes it, also a job paused in the app (the machine then drives back to the cut and may restart the spindle) |
+| Stop | halts the machine at once (then Alarm) |
+| Reset | unlocks after an Alarm (the position may be off then: home if unsure) |
+| Fn held | the rows show feed (mm/min), spindle (rpm) and feed override (%); the wheel does not move |
+| Fn + Feed± / Spindle± | feed override 10–200 %, spindle override 50–200 %, in 10 % steps ("F:" / "S:" in the top line) |
+| Fn + S-on/off | spindle on at its last speed, else 10000 rpm (Idle, a tool number set, not in laser mode) or off (no job running) |
+| Fn + M-Home | homing (from Idle or Alarm, spindle still, no job) |
+
+Continuous mode always moves a little however briefly the wheel turns: up to
+about 0.4, 1.7 or 3.5 mm at the 300, 600 or 1000 mm/min top speed.
+
+The wheel moves the machine only while it stands still and no job runs: not
+while Fn is held, not during a tool change, not in a rotated work coordinate
+system, and with the spindle on only from 10 s after it started. It waits
+for each move and never queues more than 5 clicks. It never jogs past the
+upper limit; the other limits are the motion controller's (homed axes only;
+past them it goes to Alarm). Override and spindle keys are ignored during the
+spindle's start and stop pauses and during homing.
+
+Keep your hand near the machine's own stop: the pendant is not an emergency
+stop. On the Community firmware even its Stop can be held back while a
+command from the web UI or the app waits (during homing, probing or a dwell).
+
 ## Back to stock
 
-Motion controller: Maintenance → **Makera** → Check → Install.
+Details: [docs/INSTALL.md](docs/INSTALL.md#going-back-to-stock).
 
-Mainboard: hold BOOT while switching on, then restore the **oldest** backup
-with this machine's MAC in its name from `~/open-z1-backups` (the later ones are
-of open-z1):
-
-```
-python flash.py restore ~/open-z1-backups/z1-backup-<mac>-<time>.bin
-```
+1. Motion controller, only if you changed it: Maintenance → **Makera** →
+   Check → Install.
+2. Mainboard: hold BOOT while switching on, then `python flash.py restore`.
+   It finds this machine's stock backup in `~/open-z1-backups` itself (or
+   give the file).
 
 ## Building and contributing
 

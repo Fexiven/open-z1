@@ -24,7 +24,7 @@ static long next_part(const char **p)
 
 int ota_version_cmp(const char *a, const char *b)
 {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         long x = next_part(&a), y = next_part(&b);
         if (x != y) {
             return x < y ? -1 : 1;

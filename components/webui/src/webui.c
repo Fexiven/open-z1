@@ -23,6 +23,7 @@
 #include "mbedtls/platform_util.h"
 #include "machine.h"
 #include "ota_httpd.h"
+#include "pendant.h"
 #include "play.h"
 #include "sdlog.h"
 #include "storage.h"
@@ -83,6 +84,8 @@ static size_t status_json(void)
     storage_space_mb(&used, &total);
     wifi_mgr_status_t wifi;
     wifi_mgr_get_status(&wifi);  // its SSID never goes into the page
+    pendant_status_t pd;
+    pendant_status(&pd);
     const esp_partition_t *run = esp_ota_get_running_partition(), *other = esp_ota_get_next_update_partition(NULL);
     esp_ota_img_states_t img;
     bool pending = esp_ota_get_state_partition(run, &img) == ESP_OK && img == ESP_OTA_IMG_PENDING_VERIFY;
@@ -115,6 +118,15 @@ static size_t status_json(void)
         .psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
         .psram_min = heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
         .cpu = {health_cpu_load(0), health_cpu_load(1)},
+        .pendant_enabled = pd.enabled,
+        .pendant_active = pd.active,
+        .pendant_skipped = pd.skipped,
+        .pendant_connected = pd.connected,
+        .pendant_axis = pd.axis,
+        .pendant_step = pd.step,
+        .pendant_key = pd.key,
+        .pendant_wheel = pd.wheel,
+        .pendant_con_top = pd.con_top,
     };
     return webui_status_json(&s, s_json, sizeof(s_json));
 }
@@ -342,6 +354,37 @@ static esp_err_t camera_post(httpd_req_t *req)
     return reply(req, "200 OK", err == ESP_OK ? "resolution set\n" : "resolution set, but not saved for the next boot\n");
 }
 
+static esp_err_t pendant_post(httpd_req_t *req)
+{
+    if (!from_our_page(req)) {
+        return refused(req);
+    }
+    char body[12];
+    int n = req->content_len < sizeof(body) ? httpd_req_recv(req, body, req->content_len) : -1;
+    bool on = n == 2 && !memcmp(body, "on", 2), off = n == 3 && !memcmp(body, "off", 3);
+    if (n > 4 && n < (int)sizeof(body) && !memcmp(body, "top ", 4)) {
+        body[n] = '\0';
+        char *end;
+        unsigned long top = strtoul(body + 4, &end, 10);
+        if (*end || !pendant_cont_top_valid(top)) {
+            return reply(req, "400 Bad Request", "top must be 300, 600 or 1000 (mm/min)\n");
+        }
+        if (pendant_set_con_top(top) != ESP_OK) {
+            return reply(req, "500 Internal Server Error", "could not save the CON top speed\n");
+        }
+        return reply(req, "200 OK", "CON top speed set\n");
+    }
+    if (!on && !off) {
+        return reply(req, "400 Bad Request", "body must be on, off or top <mm/min>\n");
+    }
+    esp_err_t err = pendant_set_enabled(on);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "pendant %s: %s", on ? "on" : "off", esp_err_to_name(err));
+        return reply(req, "500 Internal Server Error", "could not switch the pendant\n");
+    }
+    return reply(req, "200 OK", on ? "pendant on\n" : "pendant off; the USB console is back after the next restart\n");
+}
+
 // ---- the setup hotspot's page (wifi_mgr.h): scan and join through the
 // app's `wlan` path (wifi_mgr_app_command: saved only once it gives an IP),
 // run in wifi_mgr's task; the page polls /setup/result.
@@ -482,6 +525,7 @@ esp_err_t webui_start(bool (*lpc_silent)(void))
         {.uri = "/api/pause", .method = HTTP_POST, .handler = pause_post},
         {.uri = "/api/snapshot", .method = HTTP_GET, .handler = snapshot_get},
         {.uri = "/api/camera", .method = HTTP_POST, .handler = camera_post},
+        {.uri = "/api/pendant", .method = HTTP_POST, .handler = pendant_post},
         {.uri = "/setup/scan", .method = HTTP_POST, .handler = setup_scan_post},
         {.uri = "/setup/join", .method = HTTP_POST, .handler = setup_join_post},
         {.uri = "/setup/result", .method = HTTP_GET, .handler = setup_result_get},

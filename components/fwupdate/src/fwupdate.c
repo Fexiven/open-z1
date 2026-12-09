@@ -27,6 +27,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "ctrl_route.h"
 #include "ctrl_server.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
@@ -163,16 +164,6 @@ static const char *json_str(const char *p, const char *key, char *out, size_t n,
 // A community build's version has a "c" right after its number, at the end
 // or before a "-" ("2.3.0c", "2.3.0c-RC2", "2026.11.18c"); Makera's are plain
 // numbers. (The page's isCommunity is the same rule.)
-static bool community_version(const char *v)
-{
-    for (const char *c = strchr(v, 'c'); c; c = strchr(c + 1, 'c')) {
-        if (c > v && isdigit((unsigned char)c[-1]) && (c[1] == '\0' || c[1] == '-')) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // Asks GitHub for src's latest (or newest, beta) release: the URL of its
 // asset prefix*suffix and its version (from the file name if it has one,
 // else the tag).
@@ -479,7 +470,7 @@ static void task(void *arg)
         } else {
             char running[24];
             running_version(target, running, sizeof(running));
-            bool other_family = target == LPC && community_version(tag) != community_version(running);
+            bool other_family = target == LPC && ctrl_lpc_community(tag) != ctrl_lpc_community(running);
             bool newer = !running[0] || other_family || ota_version_cmp(version_of(tag), running) > 0;
             ESP_LOGI(TAG, "%s: latest release %s, running %s", t->name, tag, running[0] ? running : "unknown");
             xSemaphoreTake(s_lock, portMAX_DELAY);

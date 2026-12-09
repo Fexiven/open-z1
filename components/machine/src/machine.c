@@ -49,6 +49,13 @@ uint32_t machine_status_rate_x10(void)
 
 bool machine_get_report(char *out, size_t cap)
 {
+    int64_t at;
+    return machine_get_report_at(out, cap, &at);
+}
+
+bool machine_get_report_at(char *out, size_t cap, int64_t *at_us)
+{
+    *at_us = 0;
     if (cap < MACHINE_REPORT_MAX) {
         return false;
     }
@@ -56,6 +63,7 @@ bool machine_get_report(char *out, size_t cap)
     int64_t updated = s_updated_us;
     memcpy(out, s_report, MACHINE_REPORT_MAX);
     taskEXIT_CRITICAL(&s_mux);
+    *at_us = updated;
     if (updated == 0 || esp_timer_get_time() - updated > (int64_t)MACHINE_STATE_STALE_MS * 1000) {
         out[0] = '\0';
         return false;

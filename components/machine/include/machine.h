@@ -33,6 +33,9 @@ bool machine_get_state(char *out, size_t cap);
 // returns false with out empty. cap must be at least MACHINE_REPORT_MAX.
 bool machine_get_report(char *out, size_t cap);
 
+// As machine_get_report, and *at_us when it came (esp_timer_get_time).
+bool machine_get_report_at(char *out, size_t cap, int64_t *at_us);
+
 // As machine_get_report, but also a stale report: false only if the LPC
 // never reported since boot.
 bool machine_get_last_report(char *out, size_t cap);

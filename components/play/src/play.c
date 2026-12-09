@@ -183,7 +183,14 @@ void play_job_lpc_reset(void)
 {
     msg_t m = {.type = MSG_LPC_RESET};
     if (s_queue && xQueueSend(s_queue, &m, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "queue full; LPC restart not passed on");
+        // Full: all of it is from before the restart, which ends it anyway
+        // (and lost, the restart would leave s_serving stuck).
+        xQueueReset(s_queue);
+        if (xQueueSend(s_queue, &m, 0) != pdTRUE) {
+            ESP_LOGE(TAG, "LPC restart not passed on");
+        } else {
+            ESP_LOGW(TAG, "queue full at an LPC restart; its older messages dropped");
+        }
     }
 }
 

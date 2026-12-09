@@ -1,5 +1,14 @@
-1. pip install esptool   (Python 3.10+)
-2. Hold BOOT while switching the Z1 on, connected over USB.
+Full guide: https://github.com/Fexiven/open-z1/blob/main/docs/INSTALL.md
+
+1. python -m pip install "esptool>=5"   (Python 3.10+)
+2. Hold BOOT (on the Mainboard, inside the machine) while switching the Z1 on,
+   connected over USB.
 3. python flash.py install   (backs up the full flash to ~/open-z1-backups first)
+   KEEP THE STOCK BACKUP it names: it is the only way back to stock.
 4. Switch the machine off and on again.
-Back to stock: python flash.py restore ~/open-z1-backups/z1-backup-<mac>-<time>.bin
+   No Wi-Fi yet: within the first 10 minutes join the hotspot Makera_Z1_XXXX
+   (password: the serial number on the label) and open http://192.168.4.1/
+
+Back to stock: hold BOOT while switching on, then
+   python flash.py restore
+(finds this machine's stock backup by itself).

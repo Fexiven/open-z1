@@ -1,5 +1,6 @@
 #include "ctrl_route.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -348,4 +349,14 @@ bool ctrl_unescape(const uint8_t *in, size_t n, char *out, size_t cap)
     }
     out[n] = '\0';
     return true;
+}
+
+bool ctrl_lpc_community(const char *v)
+{
+    for (const char *c = strchr(v, 'c'); c; c = strchr(c + 1, 'c')) {
+        if (c > v && isdigit((unsigned char)c[-1]) && (c[1] == '\0' || c[1] == '-')) {
+            return true;
+        }
+    }
+    return false;
 }

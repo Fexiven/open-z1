@@ -1,8 +1,51 @@
 # Changelog
 
 All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
-[Semantic Versioning](https://semver.org/).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). From 2026.12.07 on,
+versions are release dates (`YYYY.MM.DD`, `.1`, `.2` for further releases
+that day); before, they followed [Semantic Versioning](https://semver.org/).
+
+## [2026.12.07] – 2026-12-07
+
+### Added
+
+- Support for the XHC WHB04B-6 wireless pendant (its USB dongle on the Z1's
+  USB socket; off by default, switched on in the web UI's Maintenance tab):
+  - The wheel jogs X, Y, Z or A (never B or C) only while the machine
+    stands still and no job runs. Step mode: 0.001–1 mm per click.
+    Continuous mode: smooth movement while the wheel turns, on the Carvera
+    Community firmware, at 2–100 % of a top speed set in the web UI (300,
+    600 or 1000 mm/min); small steps on Makera's firmware.
+  - Start/Pause pauses and resumes a job or move; Stop halts the machine;
+    Reset unlocks it after an Alarm; Fn + M-Home homes.
+  - Fn + Feed± and Fn + Spindle± set the feed and spindle overrides; Fn +
+    S-on/off starts (with a tool set) or stops the spindle.
+  - The display shows the work position and, while Fn is held, feed,
+    spindle speed and feed override.
+  - Safety limits: at most 5 waiting clicks, a jog the machine holds back
+    blocks the wheel until it has run, no jog past the upper limit, no
+    override or spindle keys during spindle start/stop pauses or homing.
+  - The web UI shows the pendant's state (keys, knobs, "switched off or out
+    of range") and keeps the top speed.
+- Install guide, docs/INSTALL.md: step by step, Wi-Fi setup,
+  troubleshooting and the way back to stock.
+
+### Changed
+
+- Versions are now dates. Boards on 1.1.0 are offered 2026.12.07 as newer.
+  Version comparison takes four parts, so a board on this version also
+  recognises a second release of the same day.
+- `flash.py restore` without a file finds this machine's stock backup itself
+  and refuses another machine's backup (unless `--force`). `flash.py`
+  checks that it talks to a Z1's chip (ESP32-S3, 16 MB) and that only one
+  is connected, and a rerun after an interrupted install keeps open-z1's
+  settings.
+
+### Fixed
+
+- A job just started now also holds back an update's rollback restart.
+- A motion controller restart while many messages wait no longer leaves the
+  firmware thinking a job runs (which blocked updates and the pendant).
 
 ## [1.1.0] – 2026-11-20
 
